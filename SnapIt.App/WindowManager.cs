@@ -81,6 +81,10 @@ public class WindowManager : IWindowManager
         {
             window.Show();
             window.Activate();
+            if (window.EnsureBounds())
+            {
+                window.UpdateLayout();
+            }
             window.GenerateSnapAreaBoundries();
         });
     }

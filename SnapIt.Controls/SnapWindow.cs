@@ -63,6 +63,59 @@ public class SnapWindow : Window, IWindow
         base.Show();
     }
 
+    public bool EnsureBounds()
+    {
+        var hwnd = new WindowInteropHelper(this).Handle;
+        if (hwnd == nint.Zero)
+        {
+            return false;
+        }
+
+        int targetLeft = (int)Screen.WorkingArea.Left;
+        int targetTop = (int)Screen.WorkingArea.Top;
+        int targetWidth = (int)Screen.WorkingArea.Width;
+        int targetHeight = (int)Screen.WorkingArea.Height;
+
+        if (PInvoke.User32.GetWindowRect(hwnd, out PInvoke.RECT currentRect))
+        {
+            int currentWidth = currentRect.right - currentRect.left;
+            int currentHeight = currentRect.bottom - currentRect.top;
+
+            if (Math.Abs(currentRect.left - targetLeft) <= 1 &&
+                Math.Abs(currentRect.top - targetTop) <= 1 &&
+                Math.Abs(currentWidth - targetWidth) <= 1 &&
+                Math.Abs(currentHeight - targetHeight) <= 1)
+            {
+                return false;
+            }
+        }
+
+        // Two-step SetWindowPos (move then resize) handles cross-DPI monitor transitions accurately
+        PInvoke.User32.SetWindowPos(
+            hwnd,
+            PInvoke.User32.SpecialWindowHandles.HWND_TOP,
+            targetLeft,
+            targetTop,
+            0,
+            0,
+            PInvoke.User32.SetWindowPosFlags.SWP_NOSIZE |
+            PInvoke.User32.SetWindowPosFlags.SWP_NOACTIVATE |
+            PInvoke.User32.SetWindowPosFlags.SWP_NOZORDER);
+
+        PInvoke.User32.SetWindowPos(
+            hwnd,
+            PInvoke.User32.SpecialWindowHandles.HWND_TOP,
+            0,
+            0,
+            targetWidth,
+            targetHeight,
+            PInvoke.User32.SetWindowPosFlags.SWP_NOMOVE |
+            PInvoke.User32.SetWindowPosFlags.SWP_NOACTIVATE |
+            PInvoke.User32.SetWindowPosFlags.SWP_NOZORDER);
+
+        return true;
+    }
+
     protected override void OnSourceInitialized(EventArgs e)
     {
         base.OnSourceInitialized(e);

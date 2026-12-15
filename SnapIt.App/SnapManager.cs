@@ -22,6 +22,8 @@ public class SnapManager : ISnapManager
 
     private SnapLoadingWindow loadingWindow;
     private bool isTrialEnded = false;
+    private bool isReinitializing = false;
+    private bool pendingScreenChange = false;
 
     public bool IsInitialized { get; private set; }
     public bool IsRunning { get; set; }
@@ -174,15 +176,46 @@ public class SnapManager : ISnapManager
 
     public void ScreenChangedEvent()
     {
-        settingService.ReInitialize();
+        _ = HandleScreenChangedAsync();
+    }
 
-        if (IsRunning)
+    private async Task HandleScreenChangedAsync()
+    {
+        if (isReinitializing)
         {
-            Dispose();
-            _ = InitializeAsync();
+            pendingScreenChange = true;
+            return;
         }
 
-        ScreenChanged?.Invoke(settingService.SnapScreens);
+        isReinitializing = true;
+        var shouldResume = IsRunning;
+
+        try
+        {
+            do
+            {
+                pendingScreenChange = false;
+
+                if (shouldResume)
+                {
+                    Dispose();
+                }
+
+                settingService.ReInitialize();
+
+                if (shouldResume)
+                {
+                    await InitializeAsync();
+                }
+
+                ScreenChanged?.Invoke(settingService.SnapScreens);
+            }
+            while (pendingScreenChange);
+        }
+        finally
+        {
+            isReinitializing = false;
+        }
     }
 
     private void MoveWindow(ActiveWindow currentWindow, Rectangle rectangle, bool isLeftClick)

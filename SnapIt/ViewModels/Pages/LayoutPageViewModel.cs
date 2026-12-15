@@ -1,5 +1,6 @@
 using System.Collections.Specialized;
 using System.Windows.Forms;
+using Microsoft.Extensions.DependencyInjection;
 
 using SnapIt.Application.Contracts;
 using SnapIt.Common;
@@ -17,6 +18,7 @@ public class LayoutPageViewModel : ViewModelBase
 {
     private readonly ISnapManager snapManager;
     private readonly ISettingService settingService;
+    private readonly IServiceProvider serviceProvider;
     private ObservableCollectionWithItemNotify<SnapScreen> snapScreens;
     private SnapScreen selectedSnapScreen;
     private ObservableCollection<Layout> layouts;
@@ -67,10 +69,11 @@ public class LayoutPageViewModel : ViewModelBase
         ISnapManager snapManager,
         ISettingService settingService,
         IContentDialogService contentDialogService,
-        DesignWindowViewModel designWindowViewModel)
+        IServiceProvider serviceProvider)
     {
         this.snapManager = snapManager;
         this.settingService = settingService;
+        this.serviceProvider = serviceProvider;
 
         snapManager.ScreenChanged += SnapService_ScreenChanged;
 
@@ -164,20 +167,14 @@ public class LayoutPageViewModel : ViewModelBase
 
             PopupLayout = layout;
 
-            var designWindow = new DesignWindow(designWindowViewModel);
-            designWindow.Closed += DesignWindow_Closed;
-            designWindow.SetViewModel(SelectedSnapScreen, PopupLayout);
-            designWindow.Show();
+            OpenDesignWindow(PopupLayout);
         });
 
         DesignLayoutCommand = new DelegateCommand<Layout>((layout) =>
         {
             PopupLayout = layout;
 
-            var designWindow = new DesignWindow(designWindowViewModel);
-            designWindow.Closed += DesignWindow_Closed;
-            designWindow.SetViewModel(SelectedSnapScreen, PopupLayout);
-            designWindow.Show();
+            OpenDesignWindow(PopupLayout);
         });
     }
 
@@ -239,6 +236,19 @@ public class LayoutPageViewModel : ViewModelBase
 
             ApplyChanges();
         }
+    }
+
+    private void OpenDesignWindow(Layout layout)
+    {
+        // Each designer window needs its own view model. Sharing one instance lets the
+        // new window's SnapControl bind to the previously edited layout (and keeps closed
+        // windows bound), which overwrites that layout's lines and overlays.
+        var designWindowViewModel = serviceProvider.GetRequiredService<DesignWindowViewModel>();
+
+        var designWindow = new DesignWindow(designWindowViewModel);
+        designWindow.Closed += DesignWindow_Closed;
+        designWindow.SetViewModel(SelectedSnapScreen, layout);
+        designWindow.Show();
     }
 
     private void ApplyChanges()

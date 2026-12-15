@@ -9,6 +9,17 @@ public class WhatsNewPageViewModel : ViewModelBase
     [
         new ChangeLogItem()
         {
+            Header = "v5.3.1.0",
+            Lines =
+            [
+                "Fixed snap area position/size drift after explorer.exe restart, sleep/wake, or DPI changes.",
+                "Added debounced display/DPI/taskbar/power-resume recovery and serialized screen re-initialization.",
+                "Added SnapWindow bounds self-healing on Show to prevent hidden window HWND drift.",
+                "Fixed layout designer reusing a shared DesignWindowViewModel across windows (ported from upstream)."
+            ]
+        },
+        new ChangeLogItem()
+        {
             Header = "v5.3.0.0",
             Lines =
             [
