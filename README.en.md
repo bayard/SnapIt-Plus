@@ -63,6 +63,7 @@ Design philosophy: Fast, intuitive, and highly customizable — perfect for wide
 - Branch features: Chinese UI support (i18n)
 - Branch features: Design window properties panel supports four-corner docking toggle
 - Branch features: Overlay center coordinate display and editing
+- Branch features: Stacked multi-overlay enhancements — distinct color-coded borders & badges, visible 8-point drag handles, floating layer switcher bar, `Alt+Click`/`Tab` cycling for buried overlays, and `Shift` edge snapping while dragging
 
 ### Window Snapping Methods
 
@@ -107,6 +108,8 @@ Design philosophy: Fast, intuitive, and highly customizable — perfect for wide
 - Independent DPI awareness per screen
 - Hot-plug detection for screens
 - Support for screens with different taskbar positions
+- Debounced auto-recovery after sleep/wake, `explorer.exe` restart, or DPI changes, plus `SnapWindow` bounds self-healing
+- Accurate overlay and left-click drag snapping alignment (synchronized DWM margin sampling and proportional physical pixel mapping)
 
 ### Application Management
 
@@ -116,6 +119,7 @@ Design philosophy: Fast, intuitive, and highly customizable — perfect for wide
 - Run as administrator
 - Auto-disable snapping for fullscreen/modal windows
 - Automatic handling of window rounded corners
+- Smooth long-running performance (fixed global mouse hook handler accumulation leaks and optimized designer & snapping hot paths)
 
 ### Settings Storage
 
