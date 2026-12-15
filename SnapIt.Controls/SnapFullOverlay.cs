@@ -11,6 +11,8 @@ namespace SnapIt.Controls;
 
 public class SnapFullOverlay : Control
 {
+    public SnapControl? SnapControl { get; set; }
+
     public LayoutOverlay LayoutOverlay { get; internal set; }
 
     public SnapAreaTheme Theme
@@ -78,6 +80,32 @@ public class SnapFullOverlay : Control
 
     public Rectangle ScreenSnapArea(Dpi dpi)
     {
+        if (SnapControl != null)
+        {
+            var ctlOrigin = SnapControl.PointToScreen(new Point(0, 0));
+            var ctlFar = SnapControl.PointToScreen(new Point(SnapControl.ActualWidth, SnapControl.ActualHeight));
+
+            double ctlPhysicalW = ctlFar.X - ctlOrigin.X;
+            double ctlPhysicalH = ctlFar.Y - ctlOrigin.Y;
+            double ctlW = SnapControl.ActualWidth;
+            double ctlH = SnapControl.ActualHeight;
+
+            if (ctlPhysicalW <= 0 || ctlPhysicalH <= 0 || ctlW <= 0 || ctlH <= 0)
+                return new Rectangle(0, 0, 0, 0, dpi);
+
+            double w = ActualWidth > 0 ? ActualWidth : Width;
+            double h = ActualHeight > 0 ? ActualHeight : Height;
+            if (double.IsNaN(w) || double.IsNaN(h) || w <= 0 || h <= 0)
+                return new Rectangle(0, 0, 0, 0, dpi);
+
+            int left = (int)(ctlOrigin.X + (Margin.Left / ctlW) * ctlPhysicalW);
+            int top = (int)(ctlOrigin.Y + (Margin.Top / ctlH) * ctlPhysicalH);
+            int right = (int)(ctlOrigin.X + ((Margin.Left + w) / ctlW) * ctlPhysicalW);
+            int bottom = (int)(ctlOrigin.Y + ((Margin.Top + h) / ctlH) * ctlPhysicalH);
+
+            return new Rectangle(left, top, right, bottom, dpi);
+        }
+
         var topLeft = PointToScreen(new Point(0, 0));
 
         var bottomRight = PointToScreen(new Point(ActualWidth, ActualHeight));

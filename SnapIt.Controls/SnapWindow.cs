@@ -233,7 +233,7 @@ public class SnapWindow : Window, IWindow
                         cachedSnapRect = snapArea.ScreenSnapArea(Dpi);
                     }
 
-                    return cachedSnapRect;
+                    return cachedSnapRect.GetRectangle();
                 }
 
                 if (dependencyObject is SnapOverlay)
@@ -248,7 +248,7 @@ public class SnapWindow : Window, IWindow
                         cachedSnapRect = snapOverlay.ScreenSnapArea(Dpi);
                     }
 
-                    return cachedSnapRect;
+                    return cachedSnapRect.GetRectangle();
                 }
             }
             else

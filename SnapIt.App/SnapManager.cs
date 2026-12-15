@@ -224,33 +224,10 @@ public class SnapManager : ISnapManager
         {
             if (rectangle != null && !rectangle.Equals(Rectangle.Empty))
             {
-                var originalRect = new Rectangle(rectangle.Left, rectangle.Top, rectangle.Right, rectangle.Bottom, rectangle.Dpi);
+                var targetRect = rectangle.GetRectangle();
 
                 logger.LogInfo($"[SnapManager.MoveWindow] Window=\"{currentWindow.Title}\" Class=\"{currentWindow.ClassName}\" Handle={currentWindow.Handle} isLeftClick={isLeftClick}");
-                logger.LogInfo($"[SnapManager.MoveWindow] InputRect=({rectangle.Left},{rectangle.Top})-({rectangle.Right},{rectangle.Bottom}) sz={rectangle.Width}x{rectangle.Height}");
-                logger.LogInfo($"[SnapManager.MoveWindow] CurrentBoundry=({currentWindow.Boundry.Left},{currentWindow.Boundry.Top})-({currentWindow.Boundry.Right},{currentWindow.Boundry.Bottom}) sz={currentWindow.Boundry.Width}x{currentWindow.Boundry.Height}");
-
-                winApiService.GetWindowMargin(currentWindow, out Rectangle withMargin);
-
-                if (!withMargin.Equals(Rectangle.Empty))
-                {
-                    // FancyZones 方式：每边独立计算 Delta，不做 /2 对称假设
-                    int leftDelta = (int)(withMargin.Left - currentWindow.Boundry.Left);
-                    int rightDelta = (int)(withMargin.Right - currentWindow.Boundry.Right);
-                    int bottomDelta = (int)(withMargin.Bottom - currentWindow.Boundry.Bottom);
-
-                    logger.LogInfo($"[SnapManager.MoveWindow] Margin: leftDelta={leftDelta} rightDelta={rightDelta} bottomDelta={bottomDelta}");
-
-                    rectangle.Left -= leftDelta;
-                    rectangle.Right -= rightDelta;
-                    rectangle.Bottom -= bottomDelta;
-
-                    logger.LogInfo($"[SnapManager.MoveWindow] AfterMarginAdjustment=({rectangle.Left},{rectangle.Top})-({rectangle.Right},{rectangle.Bottom}) sz={rectangle.Width}x{rectangle.Height}");
-                }
-                else
-                {
-                    logger.LogInfo($"[SnapManager.MoveWindow] No margin adjustment needed (ExtendedFrameBounds empty)");
-                }
+                logger.LogInfo($"[SnapManager.MoveWindow] InputRect=({targetRect.Left},{targetRect.Top})-({targetRect.Right},{targetRect.Bottom}) sz={targetRect.Width}x{targetRect.Height}");
 
                 if (isLeftClick)
                 {
@@ -258,26 +235,13 @@ public class SnapManager : ISnapManager
                     _ = Task.Run(async () =>
                     {
                         await Task.Delay(100).ConfigureAwait(false);
-
-                        winApiService.MoveWindow(currentWindow, rectangle);
-
-                        if (!rectangle.Dpi.Equals(currentWindow?.Dpi))
-                        {
-                            logger.LogInfo($"[SnapManager.MoveWindow] DPI mismatch detected: rectDpi={rectangle.Dpi} windowDpi={currentWindow?.Dpi}, retrying");
-                            winApiService.MoveWindow(currentWindow, rectangle);
-                        }
+                        ApplyMarginAndMove(currentWindow, targetRect);
                     });
                 }
                 else
                 {
-                    logger.LogInfo($"[SnapManager.MoveWindow] Keyboard mode: dispatching immediately");
-                    winApiService.MoveWindow(currentWindow, rectangle);
-
-                    if (!rectangle.Dpi.Equals(currentWindow?.Dpi))
-                    {
-                        logger.LogInfo($"[SnapManager.MoveWindow] DPI mismatch detected: rectDpi={rectangle.Dpi} windowDpi={currentWindow?.Dpi}, retrying");
-                        winApiService.MoveWindow(currentWindow, rectangle);
-                    }
+                    logger.LogInfo($"[SnapManager.MoveWindow] Keyboard/Right-click mode: dispatching immediately");
+                    ApplyMarginAndMove(currentWindow, targetRect);
                 }
 
                 Telemetry.TrackEvent("MoveActiveWindow - Mouse");
@@ -290,6 +254,42 @@ public class SnapManager : ISnapManager
         else
         {
             logger.LogWarn($"[SnapManager.MoveWindow] currentWindow is ActiveWindow.Empty");
+        }
+    }
+
+    private void ApplyMarginAndMove(ActiveWindow currentWindow, Rectangle targetRect)
+    {
+        // Query fresh window bounds & DWM ExtendedFrameBounds at the exact same instant
+        // (left-click dragging moves the window before release, so drag-start Boundry is stale).
+        winApiService.GetWindowMargin(currentWindow, out Rectangle withMargin);
+
+        if (!withMargin.Equals(Rectangle.Empty) && currentWindow.Boundry != null && !currentWindow.Boundry.Equals(Rectangle.Empty))
+        {
+            int leftDelta = Math.Clamp((int)(withMargin.Left - currentWindow.Boundry.Left), -50, 50);
+            int topDelta = Math.Clamp((int)(withMargin.Top - currentWindow.Boundry.Top), -50, 50);
+            int rightDelta = Math.Clamp((int)(withMargin.Right - currentWindow.Boundry.Right), -50, 50);
+            int bottomDelta = Math.Clamp((int)(withMargin.Bottom - currentWindow.Boundry.Bottom), -50, 50);
+
+            logger.LogInfo($"[SnapManager.MoveWindow] Margin: leftDelta={leftDelta} topDelta={topDelta} rightDelta={rightDelta} bottomDelta={bottomDelta}");
+
+            targetRect.Left -= leftDelta;
+            targetRect.Top -= topDelta;
+            targetRect.Right -= rightDelta;
+            targetRect.Bottom -= bottomDelta;
+
+            logger.LogInfo($"[SnapManager.MoveWindow] AfterMarginAdjustment=({targetRect.Left},{targetRect.Top})-({targetRect.Right},{targetRect.Bottom}) sz={targetRect.Width}x{targetRect.Height}");
+        }
+        else
+        {
+            logger.LogInfo($"[SnapManager.MoveWindow] No margin adjustment needed (ExtendedFrameBounds empty)");
+        }
+
+        winApiService.MoveWindow(currentWindow, targetRect);
+
+        if (!targetRect.Dpi.Equals(currentWindow?.Dpi))
+        {
+            logger.LogInfo($"[SnapManager.MoveWindow] DPI mismatch detected: rectDpi={targetRect.Dpi} windowDpi={currentWindow?.Dpi}, retrying");
+            winApiService.MoveWindow(currentWindow, targetRect);
         }
     }
 }

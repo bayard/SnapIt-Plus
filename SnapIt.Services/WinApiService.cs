@@ -195,7 +195,11 @@ public class WinApiService : IWinApiService
         {
             using (BeginPerMonitorV2())
             {
-                PInvoke.User32.GetWindowRect(activeWindow.Handle, out PInvoke.RECT dpiAwareRect);
+                if (PInvoke.User32.GetWindowRect(activeWindow.Handle, out PInvoke.RECT dpiAwareRect))
+                {
+                    activeWindow.Boundry = new Rectangle(dpiAwareRect.left, dpiAwareRect.top, dpiAwareRect.right, dpiAwareRect.bottom);
+                }
+
                 var t = new PInvoke.RECT();
                 DwmApi.DwmGetWindowAttribute(
                                 activeWindow.Handle,

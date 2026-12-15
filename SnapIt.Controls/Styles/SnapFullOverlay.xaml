@@ -7,6 +7,7 @@
         <Setter Property="VerticalAlignment" Value="Top" />
         <Setter Property="HorizontalAlignment" Value="Left" />
         <Setter Property="IsTabStop" Value="False" />
+        <Setter Property="IsHitTestVisible" Value="False" />
         <Setter Property="Visibility" Value="Hidden" />
         <Setter Property="Template">
             <Setter.Value>

@@ -690,6 +690,7 @@ public partial class SnapControl : UserControl
                     {
                         var fullOverlay = new SnapFullOverlay(Theme)
                         {
+                            SnapControl = this,
                             LayoutOverlay = layoutOverlay
                         };
 
