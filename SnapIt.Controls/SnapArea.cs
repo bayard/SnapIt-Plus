@@ -94,66 +94,68 @@ public class SnapArea : Control
         snapArea.Theme = (SnapAreaTheme)e.NewValue;
     }
 
+    private Grid? areaGrid;
+
     public SnapArea()
     {
         Name = $"snaparea_{Guid.NewGuid():N}";
     }
 
+    private Grid? GetAreaGrid()
+    {
+        return areaGrid ??= this.FindChild<Grid>("Area");
+    }
+
     public void NormalStyle(bool animate = true)
     {
-        ColorAnimation animation = new ColorAnimation
+        var area = GetAreaGrid();
+        if (area == null)
+        {
+            return;
+        }
+
+        if (!animate)
+        {
+            area.Background = Theme.OverlayBrush;
+            return;
+        }
+
+        var animation = new ColorAnimation
         {
             From = Theme.HighlightColor,
             To = Theme.OverlayColor,
             Duration = new Duration(TimeSpan.FromMilliseconds(160))
         };
 
-        SolidColorBrush brush = new SolidColorBrush(Theme.OverlayColor);
-
-        var area = this.FindChild<Grid>("Area");
-        if (area != null)
-        {
-            //if (((SolidColorBrush)area.Background).Color == Theme.OverlayColor)
-            //    return;
-
-            area.Background = brush;
-
-            if (animate)
-            {
-                brush.BeginAnimation(SolidColorBrush.ColorProperty, animation);
-            }
-            else
-            {
-                area.Background = Theme.OverlayBrush;
-            }
-        }
+        var brush = new SolidColorBrush(Theme.OverlayColor);
+        area.Background = brush;
+        brush.BeginAnimation(SolidColorBrush.ColorProperty, animation);
     }
 
     public void OnHoverStyle(bool animate = true)
     {
-        ColorAnimation animation = new ColorAnimation
+        var area = GetAreaGrid();
+        if (area == null)
+        {
+            return;
+        }
+
+        if (!animate)
+        {
+            area.Background = Theme.HighlightBrush;
+            return;
+        }
+
+        var animation = new ColorAnimation
         {
             From = Theme.OverlayColor,
             To = Theme.HighlightColor,
             Duration = new Duration(TimeSpan.FromMilliseconds(160))
         };
 
-        SolidColorBrush brush = new SolidColorBrush(Theme.OverlayColor);
-
-        var area = this.FindChild<Grid>("Area");
-        if (area != null)
-        {
-            area.Background = brush;
-
-            if (animate)
-            {
-                brush.BeginAnimation(SolidColorBrush.ColorProperty, animation);
-            }
-            else
-            {
-                area.Background = Theme.HighlightBrush;
-            }
-        }
+        var brush = new SolidColorBrush(Theme.OverlayColor);
+        area.Background = brush;
+        brush.BeginAnimation(SolidColorBrush.ColorProperty, animation);
     }
 
     public Rectangle ScreenSnapArea(Dpi dpi)

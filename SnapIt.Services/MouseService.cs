@@ -20,6 +20,8 @@ public class MouseService : IMouseService
     private ActiveWindow activeWindow;
     private SnapAreaInfo? snapAreaInfo;
     private System.Drawing.Point startLocation;
+    private int lastMoveX = int.MinValue;
+    private int lastMoveY = int.MinValue;
 
     public bool IsInitialized { get; private set; }
 
@@ -84,14 +86,13 @@ public class MouseService : IMouseService
             globalHookService.Hook.MouseDragged -= MouseMoveEvent;
             globalHookService.Hook.MousePressed -= MouseDownEvent;
             globalHookService.Hook.MouseReleased -= MouseUpEvent;
-
-            if (settingService.Settings.EnableHoldKey)
-            {
-                globalHookService.Hook.KeyPressed -= KeyDown;
-                globalHookService.Hook.KeyReleased -= KeyUp;
-            }
+            globalHookService.Hook.KeyPressed -= Esc_KeyDown;
+            globalHookService.Hook.KeyPressed -= KeyDown;
+            globalHookService.Hook.KeyReleased -= KeyUp;
         }
 
+        isWindowDetected = false;
+        isListening = false;
         IsInitialized = false;
     }
 
@@ -151,7 +152,17 @@ public class MouseService : IMouseService
                 }
                 else
                 {
-                    snapAreaInfo = SelectElementWithPoint?.Invoke((int)p.X, (int)p.Y);
+                    int px = (int)p.X;
+                    int py = (int)p.Y;
+                    if (px == lastMoveX && py == lastMoveY)
+                    {
+                        return;
+                    }
+
+                    lastMoveX = px;
+                    lastMoveY = py;
+
+                    snapAreaInfo = SelectElementWithPoint?.Invoke(px, py);
 
                     if (snapAreaInfo?.Screen != null)
                     {
@@ -166,12 +177,12 @@ public class MouseService : IMouseService
     {
         if (e.Data.Button == MouseButtonsMap(settingService.Settings.MouseButton))
         {
-            globalHookService.Hook.MouseDragged += MouseMoveEvent;
-
             activeWindow = ActiveWindow.Empty;
             snapAreaInfo = SnapAreaInfo.Empty;
             isWindowDetected = false;
             isListening = true;
+            lastMoveX = int.MinValue;
+            lastMoveY = int.MinValue;
 
             startLocation = new System.Drawing.Point(e.Data.X, e.Data.Y);
         }
@@ -181,9 +192,9 @@ public class MouseService : IMouseService
     {
         if (e.Data.Button == MouseButtonsMap(settingService.Settings.MouseButton) && isListening)
         {
-            globalHookService.Hook.MouseDragged -= MouseMoveEvent;
-
             isListening = false;
+            lastMoveX = int.MinValue;
+            lastMoveY = int.MinValue;
             HideWindows?.Invoke();
 
             MoveWindow?.Invoke(new SnapAreaInfo

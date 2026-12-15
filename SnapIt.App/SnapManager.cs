@@ -254,10 +254,10 @@ public class SnapManager : ISnapManager
 
                 if (isLeftClick)
                 {
-                    logger.LogInfo($"[SnapManager.MoveWindow] Left-click mode: dispatching to background thread with 100ms delay");
-                    new Thread(() =>
+                    logger.LogInfo($"[SnapManager.MoveWindow] Left-click mode: dispatching to background task with 100ms delay");
+                    _ = Task.Run(async () =>
                     {
-                        Thread.Sleep(100);
+                        await Task.Delay(100).ConfigureAwait(false);
 
                         winApiService.MoveWindow(currentWindow, rectangle);
 
@@ -266,7 +266,7 @@ public class SnapManager : ISnapManager
                             logger.LogInfo($"[SnapManager.MoveWindow] DPI mismatch detected: rectDpi={rectangle.Dpi} windowDpi={currentWindow?.Dpi}, retrying");
                             winApiService.MoveWindow(currentWindow, rectangle);
                         }
-                    }).Start();
+                    });
                 }
                 else
                 {

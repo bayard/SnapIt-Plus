@@ -13,8 +13,9 @@ public class WindowEventService : IWindowEventService
     private readonly IWindowsService windowsService;
     private nint hookHandle;
     private WinApiService.WinEventDelegate hookDelegate;
-    private readonly HashSet<nint> processedWindows;
+    private readonly Dictionary<nint, long> processedWindows;
     private readonly object lockObject = new();
+    private const long WindowCacheTtlMs = 30_000;
 
     public bool IsInitialized { get; private set; }
     public bool IsMonitoring { get; private set; }
@@ -27,7 +28,7 @@ public class WindowEventService : IWindowEventService
         this.settingService = settingService;
         this.winApiService = winApiService;
         this.windowsService = windowsService;
-        this.processedWindows = new HashSet<nint>();
+        this.processedWindows = new Dictionary<nint, long>();
     }
 
     public async Task InitializeAsync()
@@ -108,24 +109,34 @@ public class WindowEventService : IWindowEventService
 
         if (eventType == WinApiService.EVENT_OBJECT_SHOW)
         {
-            Task.Run(() => ProcessNewWindow(hwnd));
-        }
-    }
-
-    private void ProcessNewWindow(nint hwnd)
-    {
-        try
-        {
+            var now = Environment.TickCount64;
             lock (lockObject)
             {
-                if (processedWindows.Contains(hwnd))
+                if (processedWindows.TryGetValue(hwnd, out var expiry) && now < expiry)
                 {
                     return;
                 }
-                processedWindows.Add(hwnd);
+
+                if (processedWindows.Count > 128)
+                {
+                    foreach (var kv in processedWindows.Where(k => now >= k.Value).Select(k => k.Key).ToList())
+                    {
+                        processedWindows.Remove(kv);
+                    }
+                }
+
+                processedWindows[hwnd] = now + WindowCacheTtlMs;
             }
 
-            Thread.Sleep(100);
+            _ = ProcessNewWindowAsync(hwnd);
+        }
+    }
+
+    private async Task ProcessNewWindowAsync(nint hwnd)
+    {
+        try
+        {
+            await Task.Delay(100).ConfigureAwait(false);
 
             if (!PInvoke.User32.IsWindowVisible(hwnd))
             {
@@ -175,17 +186,6 @@ public class WindowEventService : IWindowEventService
         catch (Exception ex)
         {
             Dev.Log($"Error processing new window: {ex.Message}");
-        }
-        finally
-        {
-            Task.Run(async () =>
-            {
-                await Task.Delay(30000);
-                lock (lockObject)
-                {
-                    processedWindows.Remove(hwnd);
-                }
-            });
         }
     }
 

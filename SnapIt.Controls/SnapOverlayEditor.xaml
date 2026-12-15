@@ -39,26 +39,47 @@
                 </ContextMenu>
             </Grid.ContextMenu>
 
-            <Border x:Name="OutlineBorder" BorderThickness="1">
-                <Border.BorderBrush>
-                    <VisualBrush>
-                        <VisualBrush.Visual>
-                            <Rectangle
-                                Width="{Binding RelativeSource={RelativeSource AncestorType={x:Type Border}}, Path=ActualWidth}"
-                                Height="{Binding RelativeSource={RelativeSource AncestorType={x:Type Border}}, Path=ActualHeight}"
-                                Stroke="{DynamicResource AccentFillColorDefaultBrush}"
-                                StrokeDashArray="4 2"
-                                StrokeThickness="2" />
-                        </VisualBrush.Visual>
-                    </VisualBrush>
-                </Border.BorderBrush>
-            </Border>
+            <Rectangle
+                x:Name="OutlineBorder"
+                Panel.ZIndex="20"
+                IsHitTestVisible="False"
+                Stroke="{Binding AccentBrush, ElementName=UserControl, FallbackValue=#FF00B4D8}"
+                StrokeDashArray="4 2"
+                StrokeThickness="2" />
 
             <Grid x:Name="FullOverlay" Background="{Binding Theme.HighlightBrush, FallbackValue=#FF212121}">
                 <Border
                     x:Name="FullOverlayBorder"
-                    BorderBrush="{Binding Theme.BorderBrush, FallbackValue=#FFC8C8C8}"
-                    BorderThickness="{Binding Theme.BorderThickness, FallbackValue=1}" />
+                    BorderBrush="{Binding AccentBrush, ElementName=UserControl, FallbackValue=#FF00B4D8}"
+                    BorderThickness="3" />
+
+                <Grid x:Name="FullHandles" Panel.ZIndex="15">
+                    <Border Tag="UL" Width="12" Height="12" HorizontalAlignment="Left" VerticalAlignment="Top" Cursor="SizeNWSE" CornerRadius="2" BorderBrush="White" BorderThickness="1.5" Background="{Binding AccentBrush, ElementName=UserControl, FallbackValue=#FF00B4D8}" />
+                    <Border Tag="T" Width="20" Height="10" HorizontalAlignment="Center" VerticalAlignment="Top" Cursor="SizeNS" CornerRadius="2" BorderBrush="White" BorderThickness="1.5" Background="{Binding AccentBrush, ElementName=UserControl, FallbackValue=#FF00B4D8}" />
+                    <Border Tag="UR" Width="12" Height="12" HorizontalAlignment="Right" VerticalAlignment="Top" Cursor="SizeNESW" CornerRadius="2" BorderBrush="White" BorderThickness="1.5" Background="{Binding AccentBrush, ElementName=UserControl, FallbackValue=#FF00B4D8}" />
+                    <Border Tag="R" Width="10" Height="20" HorizontalAlignment="Right" VerticalAlignment="Center" Cursor="SizeWE" CornerRadius="2" BorderBrush="White" BorderThickness="1.5" Background="{Binding AccentBrush, ElementName=UserControl, FallbackValue=#FF00B4D8}" />
+                    <Border Tag="LR" Width="12" Height="12" HorizontalAlignment="Right" VerticalAlignment="Bottom" Cursor="SizeNWSE" CornerRadius="2" BorderBrush="White" BorderThickness="1.5" Background="{Binding AccentBrush, ElementName=UserControl, FallbackValue=#FF00B4D8}" />
+                    <Border Tag="B" Width="20" Height="10" HorizontalAlignment="Center" VerticalAlignment="Bottom" Cursor="SizeNS" CornerRadius="2" BorderBrush="White" BorderThickness="1.5" Background="{Binding AccentBrush, ElementName=UserControl, FallbackValue=#FF00B4D8}" />
+                    <Border Tag="LL" Width="12" Height="12" HorizontalAlignment="Left" VerticalAlignment="Bottom" Cursor="SizeNESW" CornerRadius="2" BorderBrush="White" BorderThickness="1.5" Background="{Binding AccentBrush, ElementName=UserControl, FallbackValue=#FF00B4D8}" />
+                    <Border Tag="L" Width="10" Height="20" HorizontalAlignment="Left" VerticalAlignment="Center" Cursor="SizeWE" CornerRadius="2" BorderBrush="White" BorderThickness="1.5" Background="{Binding AccentBrush, ElementName=UserControl, FallbackValue=#FF00B4D8}" />
+                </Grid>
+
+                <Border
+                    x:Name="FullBadge"
+                    Margin="16,14,0,0"
+                    Padding="6,2"
+                    HorizontalAlignment="Left"
+                    VerticalAlignment="Top"
+                    Background="{Binding AccentBrush, ElementName=UserControl, FallbackValue=#FF00B4D8}"
+                    CornerRadius="3"
+                    IsHitTestVisible="False">
+                    <TextBlock
+                        x:Name="FullBadgeText"
+                        FontSize="12"
+                        FontWeight="Bold"
+                        Foreground="White"
+                        Text="#1" />
+                </Border>
             </Grid>
 
             <Grid
@@ -68,8 +89,8 @@
                 Background="{Binding Theme.OverlayBrush, FallbackValue=#FF636363}">
                 <Border
                     x:Name="MiniOverlayBorder"
-                    BorderBrush="{Binding Theme.BorderBrush, FallbackValue=#FFC8C8C8}"
-                    BorderThickness="{Binding Theme.BorderThickness, FallbackValue=1}" />
+                    BorderBrush="{Binding AccentBrush, ElementName=UserControl, FallbackValue=#FF00B4D8}"
+                    BorderThickness="3" />
 
                 <ui:SymbolIcon
                     x:Name="MergedIcon"
@@ -78,8 +99,37 @@
                     HorizontalAlignment="Center"
                     VerticalAlignment="Center"
                     FontSize="64"
-                    Foreground="{Binding Theme.BorderBrush, FallbackValue=#FFC8C8C8}"
+                    Foreground="{Binding AccentBrush, ElementName=UserControl, FallbackValue=#FF00B4D8}"
+                    IsHitTestVisible="False"
                     Symbol="ResizeLarge24" />
+
+                <Grid x:Name="MiniHandles" Panel.ZIndex="15">
+                    <Border Tag="UL" Width="12" Height="12" HorizontalAlignment="Left" VerticalAlignment="Top" Cursor="SizeNWSE" CornerRadius="2" BorderBrush="White" BorderThickness="1.5" Background="{Binding AccentBrush, ElementName=UserControl, FallbackValue=#FF00B4D8}" />
+                    <Border Tag="T" Width="18" Height="10" HorizontalAlignment="Center" VerticalAlignment="Top" Cursor="SizeNS" CornerRadius="2" BorderBrush="White" BorderThickness="1.5" Background="{Binding AccentBrush, ElementName=UserControl, FallbackValue=#FF00B4D8}" />
+                    <Border Tag="UR" Width="12" Height="12" HorizontalAlignment="Right" VerticalAlignment="Top" Cursor="SizeNESW" CornerRadius="2" BorderBrush="White" BorderThickness="1.5" Background="{Binding AccentBrush, ElementName=UserControl, FallbackValue=#FF00B4D8}" />
+                    <Border Tag="R" Width="10" Height="18" HorizontalAlignment="Right" VerticalAlignment="Center" Cursor="SizeWE" CornerRadius="2" BorderBrush="White" BorderThickness="1.5" Background="{Binding AccentBrush, ElementName=UserControl, FallbackValue=#FF00B4D8}" />
+                    <Border Tag="LR" Width="12" Height="12" HorizontalAlignment="Right" VerticalAlignment="Bottom" Cursor="SizeNWSE" CornerRadius="2" BorderBrush="White" BorderThickness="1.5" Background="{Binding AccentBrush, ElementName=UserControl, FallbackValue=#FF00B4D8}" />
+                    <Border Tag="B" Width="18" Height="10" HorizontalAlignment="Center" VerticalAlignment="Bottom" Cursor="SizeNS" CornerRadius="2" BorderBrush="White" BorderThickness="1.5" Background="{Binding AccentBrush, ElementName=UserControl, FallbackValue=#FF00B4D8}" />
+                    <Border Tag="LL" Width="12" Height="12" HorizontalAlignment="Left" VerticalAlignment="Bottom" Cursor="SizeNESW" CornerRadius="2" BorderBrush="White" BorderThickness="1.5" Background="{Binding AccentBrush, ElementName=UserControl, FallbackValue=#FF00B4D8}" />
+                    <Border Tag="L" Width="10" Height="18" HorizontalAlignment="Left" VerticalAlignment="Center" Cursor="SizeWE" CornerRadius="2" BorderBrush="White" BorderThickness="1.5" Background="{Binding AccentBrush, ElementName=UserControl, FallbackValue=#FF00B4D8}" />
+                </Grid>
+
+                <Border
+                    x:Name="MiniBadge"
+                    Margin="14,12,0,0"
+                    Padding="5,1"
+                    HorizontalAlignment="Left"
+                    VerticalAlignment="Top"
+                    Background="{Binding AccentBrush, ElementName=UserControl, FallbackValue=#FF00B4D8}"
+                    CornerRadius="3"
+                    IsHitTestVisible="False">
+                    <TextBlock
+                        x:Name="MiniBadgeText"
+                        FontSize="11"
+                        FontWeight="Bold"
+                        Foreground="White"
+                        Text="#1" />
+                </Border>
             </Grid>
         </Grid>
 

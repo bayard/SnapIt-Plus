@@ -7,7 +7,7 @@
   #define MyAppVersion "0.0.0.0"
 #endif
 #define MyAppPublisher "Ghost-Girls"
-#define MyAppURL "https://getsnapit.com"
+#define MyAppURL "https://github.com/bayard/SnapIt-Plus"
 #define MyAppExeName "SnapIt.exe"
 
 [Setup]

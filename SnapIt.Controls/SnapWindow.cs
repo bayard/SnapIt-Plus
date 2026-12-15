@@ -16,6 +16,7 @@ public class SnapWindow : Window, IWindow
     private readonly IWinApiService winApiService;
     private SnapArea currentArea;
     private SnapOverlay currentOverlay;
+    private Rectangle cachedSnapRect = Rectangle.Empty;
     private bool animate = false;
 
     public SnapScreen Screen { get; set; }
@@ -146,6 +147,7 @@ public class SnapWindow : Window, IWindow
 
     public void GenerateSnapAreaBoundries()
     {
+        cachedSnapRect = Rectangle.Empty;
         SnapAreaBoundries = [];
         SnapAreaRectangles = [];
 
@@ -171,6 +173,11 @@ public class SnapWindow : Window, IWindow
 
     public new void Hide()
     {
+        currentArea?.NormalStyle(false);
+        currentOverlay?.NormalStyle();
+        currentArea = null;
+        currentOverlay = null;
+        cachedSnapRect = Rectangle.Empty;
         base.Hide();
     }
 
@@ -218,36 +225,37 @@ public class SnapWindow : Window, IWindow
                 {
                     var snapArea = (SnapArea)dependencyObject;
 
-                    if (!(currentArea != null && currentArea.Name == ((SnapArea)dependencyObject).Name))
+                    if (currentArea == null || currentArea.Name != snapArea.Name)
                     {
                         snapArea.OnHoverStyle(animate);
+                        currentArea = snapArea;
+                        currentOverlay = null;
+                        cachedSnapRect = snapArea.ScreenSnapArea(Dpi);
                     }
 
-                    currentArea = snapArea;
-                    currentOverlay = null;
-
-                    return snapArea.ScreenSnapArea(Dpi);
+                    return cachedSnapRect;
                 }
 
                 if (dependencyObject is SnapOverlay)
                 {
                     var snapOverlay = (SnapOverlay)dependencyObject;
 
-                    if (!(currentOverlay != null && currentOverlay?.Name == ((SnapOverlay)dependencyObject).Name))
+                    if (currentOverlay == null || currentOverlay.Name != snapOverlay.Name)
                     {
                         snapOverlay.OnHoverStyle(animate);
+                        currentArea = null;
+                        currentOverlay = snapOverlay;
+                        cachedSnapRect = snapOverlay.ScreenSnapArea(Dpi);
                     }
 
-                    currentArea = null;
-                    currentOverlay = snapOverlay;
-
-                    return snapOverlay.ScreenSnapArea(Dpi);
+                    return cachedSnapRect;
                 }
             }
             else
             {
                 currentArea = null;
                 currentOverlay = null;
+                cachedSnapRect = Rectangle.Empty;
             }
         }
 

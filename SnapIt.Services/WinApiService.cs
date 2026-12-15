@@ -178,7 +178,10 @@ public class WinApiService : IWinApiService
             LogWarn($"[MoveWindow] VERIFY-IMMEDIATE: Position unchanged! BEFORE={beforeDesc} AFTER={afterDesc}");
         }
 
-        _ = VerifyPositionAsync(handle, X, Y, width, height);
+        if (Dev.IsActive)
+        {
+            _ = VerifyPositionAsync(handle, X, Y, width, height);
+        }
     }
 
     public void SendMessage(ActiveWindow activeWindow)

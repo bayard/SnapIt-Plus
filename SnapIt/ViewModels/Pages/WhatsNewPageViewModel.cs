@@ -15,7 +15,10 @@ public class WhatsNewPageViewModel : ViewModelBase
                 "Fixed snap area position/size drift after explorer.exe restart, sleep/wake, or DPI changes.",
                 "Added debounced display/DPI/taskbar/power-resume recovery and serialized screen re-initialization.",
                 "Added SnapWindow bounds self-healing on Show to prevent hidden window HWND drift.",
-                "Fixed layout designer reusing a shared DesignWindowViewModel across windows (ported from upstream)."
+                "Fixed layout designer reusing a shared DesignWindowViewModel across windows (ported from upstream).",
+                "Enhanced multi-overlay design: color-coded borders, 8-point drag handles, floating layer switcher bar, Alt+Click/Tab cycling, and Shift edge snapping.",
+                "Fixed long-running lag caused by MouseService global hook handler accumulation and optimized designer/snapping hot paths.",
+                "Fixed tray icon layout menu alignment and updated repository URLs to bayard/SnapIt-Plus."
             ]
         },
         new ChangeLogItem()

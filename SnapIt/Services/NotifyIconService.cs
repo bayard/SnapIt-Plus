@@ -224,23 +224,18 @@ public class NotifyIconService : Wpf.Ui.Tray.NotifyIconService, INotifyIconServi
 
             foreach (var layout in layouts)
             {
+                bool isSelected = screen.Layout == layout || screen.Layout?.Guid == layout.Guid;
                 var layoutMenuItem = new MenuItem()
                 {
                     Header = layout.Name,
                     Tag = screen.DeviceName,
                     Uid = layout.Guid.ToString(),
-                    Icon = new SymbolIcon(SymbolRegular.Empty)
+                    Icon = new SymbolIcon(SymbolRegular.Checkmark24)
+                    {
+                        Visibility = isSelected ? Visibility.Visible : Visibility.Hidden
+                    }
                 };
                 layoutMenuItem.Click += LayoutItem_Click;
-
-                if (screen.Layout == layout)
-                {
-                    layoutMenuItem.Icon = new SymbolIcon(SymbolRegular.Checkmark24);
-                }
-                else
-                {
-                    layoutMenuItem.Header = "     " + layout.Name;
-                }
 
                 if (snapScreens.Count > 1)
                 {

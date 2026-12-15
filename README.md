@@ -144,13 +144,13 @@
 
 ### 独立版安装（Inno Setup）
 
-1. 从 [Releases](https://github.com/Ghost-Girls/SnapIt-Plus/releases) 页面下载最新的 `setup_SnapIt_x.x.x.x.exe`
+1. 从 [Releases](https://github.com/bayard/SnapIt-Plus/releases) 页面下载最新的 `setup_SnapIt_x.x.x.x.exe`
 2. 运行安装程序，按照向导完成安装
 
 ### 源码编译
 
 ```bash
-git clone https://github.com/Ghost-Girls/SnapIt-Plus.git
+git clone https://github.com/bayard/SnapIt-Plus.git
 cd SnapIt-Plus
 ```
 
@@ -342,7 +342,7 @@ SnapIt-Plus
 [GNU General Public License v3.0](LICENSE)
 
 **原作者**：Engin KIRMACI
-**维护者**：[Ghost-Girls](https://github.com/Ghost-Girls)
+**维护者**：[bayard](https://github.com/bayard)
 
 ***
 

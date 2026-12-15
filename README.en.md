@@ -143,13 +143,13 @@ Design philosophy: Fast, intuitive, and highly customizable — perfect for wide
 
 ### Standalone Installer (Inno Setup)
 
-1. Download the latest `setup_SnapIt_x.x.x.x.exe` from the [Releases](https://github.com/Ghost-Girls/SnapIt-Plus/releases) page
+1. Download the latest `setup_SnapIt_x.x.x.x.exe` from the [Releases](https://github.com/bayard/SnapIt-Plus/releases) page
 2. Run the installer and follow the wizard
 
 ### Build from Source
 
 ```bash
-git clone https://github.com/Ghost-Girls/SnapIt-Plus.git
+git clone https://github.com/bayard/SnapIt-Plus.git
 cd SnapIt-Plus
 ```
 
@@ -341,7 +341,7 @@ Please follow the code style and conventions used in the project.
 [GNU General Public License v3.0](LICENSE)
 
 **Original Author**: Engin KIRMACI
-**Maintainer**: [Ghost-Girls](https://github.com/Ghost-Girls)
+**Maintainer**: [bayard](https://github.com/bayard)
 
 ***
 

@@ -1,6 +1,7 @@
 ﻿﻿﻿﻿using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
+using System.Windows.Media;
 using SnapIt.Common.Entities;
 using SnapIt.Common.Extensions;
 using SnapIt.Common.Graphics;
@@ -23,6 +24,8 @@ public partial class SnapControl : UserControl
     private int currentAreaPadding;
     private List<Line> currentLayoutLines;
     private List<LayoutOverlay> currentLayoutOverlays;
+    private SnapOverlayEditor? activeOverlay;
+    private int nextOverlayZIndex = 10;
 
     public int AreaCount { get; set; }
 
@@ -199,6 +202,7 @@ public partial class SnapControl : UserControl
         if ((bool)e.NewValue)
         {
             snapControl.MainGrid.Visibility = Visibility.Visible;
+            snapControl.RefreshOverlayLayerBar();
         }
     }
 
@@ -259,7 +263,112 @@ public partial class SnapControl : UserControl
         rightBorder = new SnapBorder(this, Theme) { IsDraggable = false };
 
         SizeChanged += SnapControl_SizeChanged;
+        PreviewKeyDown += SnapControl_PreviewKeyDown;
         //LayoutUpdated += SnapControl_LayoutUpdated;
+    }
+
+    private void SnapControl_PreviewKeyDown(object sender, KeyEventArgs e)
+    {
+        if (!IsDesignMode || e.Key != Key.Tab) return;
+        if (Keyboard.FocusedElement is TextBox) return;
+
+        var overlays = MainOverlay.Children.OfType<SnapOverlayEditor>().ToList();
+        if (overlays.Count == 0) return;
+
+        CycleActiveOverlay((Keyboard.Modifiers & ModifierKeys.Shift) != 0);
+        e.Handled = true;
+    }
+
+    public void BringOverlayToFront(SnapOverlayEditor target)
+    {
+        if (target == null) return;
+
+        Panel.SetZIndex(target, ++nextOverlayZIndex);
+        activeOverlay = target;
+
+        foreach (var overlay in MainOverlay.Children.OfType<SnapOverlayEditor>())
+        {
+            overlay.SetActiveVisualState(overlay == target);
+        }
+
+        RefreshOverlayLayerBar();
+    }
+
+    public void CycleOverlayAtPoint(Point pointInSnapControl, SnapOverlayEditor current)
+    {
+        var matching = MainOverlay.Children
+            .OfType<SnapOverlayEditor>()
+            .Where(o => o.ContainsPointInActiveArea(pointInSnapControl))
+            .OrderByDescending(Panel.GetZIndex)
+            .ToList();
+
+        if (matching.Count <= 1) return;
+
+        var idx = matching.IndexOf(current);
+        var next = matching[(idx + 1) % matching.Count];
+        next.ActivateAndFocus();
+    }
+
+    public void CycleActiveOverlay(bool reverse = false)
+    {
+        var overlays = MainOverlay.Children.OfType<SnapOverlayEditor>().ToList();
+        if (overlays.Count == 0) return;
+
+        int idx = activeOverlay != null ? overlays.IndexOf(activeOverlay) : -1;
+        int nextIdx = reverse
+            ? (idx <= 0 ? overlays.Count - 1 : idx - 1)
+            : (idx + 1) % overlays.Count;
+
+        overlays[nextIdx].ActivateAndFocus();
+    }
+
+    public void RefreshOverlayLayerBar()
+    {
+        if (!IsDesignMode)
+        {
+            OverlayLayerBar.Visibility = Visibility.Collapsed;
+            return;
+        }
+
+        var overlays = MainOverlay.Children.OfType<SnapOverlayEditor>().ToList();
+        if (overlays.Count == 0)
+        {
+            OverlayLayerPills.Children.Clear();
+            OverlayLayerBar.Visibility = Visibility.Collapsed;
+            return;
+        }
+
+        OverlayLayerBar.Visibility = Visibility.Visible;
+        OverlayLayerPills.Children.Clear();
+
+        for (int i = 0; i < overlays.Count; i++)
+        {
+            var overlay = overlays[i];
+            overlay.SetAccent(i + 1);
+
+            bool isActive = overlay == activeOverlay;
+            var pill = new Button
+            {
+                Content = $"#{i + 1}",
+                Margin = new Thickness(2, 0, 2, 0),
+                Padding = new Thickness(8, 2, 8, 2),
+                FontSize = 12,
+                FontWeight = isActive ? FontWeights.Bold : FontWeights.Normal,
+                Foreground = Brushes.White,
+                Background = overlay.AccentBrush,
+                BorderBrush = isActive ? Brushes.White : Brushes.Transparent,
+                BorderThickness = new Thickness(isActive ? 2 : 1),
+                Opacity = isActive ? 1.0 : 0.75,
+                Cursor = Cursors.Hand,
+                ToolTip = $"Click to bring Overlay #{i + 1} to front"
+            };
+
+            pill.Click += (_, _) => overlay.ActivateAndFocus();
+            pill.MouseEnter += (_, _) => overlay.SetPreviewHighlight(true);
+            pill.MouseLeave += (_, _) => overlay.SetPreviewHighlight(false);
+
+            OverlayLayerPills.Children.Add(pill);
+        }
     }
 
     //private void SnapControl_LayoutUpdated(object sender, System.EventArgs e)
@@ -270,6 +379,7 @@ public partial class SnapControl : UserControl
     private void SnapControl_SizeChanged(object sender, SizeChangedEventArgs e)
     {
         AdoptToScreen();
+        RefreshOverlayLayerBar();
     }
 
     public void AddBorder(SnapBorder snapBorder)
@@ -338,6 +448,7 @@ public partial class SnapControl : UserControl
         overlayEditor.SetPos(point, size, null);
 
         MainOverlay.Children.Add(overlayEditor);
+        BringOverlayToFront(overlayEditor);
 
         GenerateSnapOverlays();
     }
@@ -354,6 +465,12 @@ public partial class SnapControl : UserControl
         }
 
         MainOverlay.Children.Remove(snapOverlayEditor);
+        if (activeOverlay == snapOverlayEditor)
+        {
+            activeOverlay = MainOverlay.Children.OfType<SnapOverlayEditor>().LastOrDefault();
+            activeOverlay?.SetActiveVisualState(true);
+        }
+        RefreshOverlayLayerBar();
     }
 
     private HashSet<SnapAreaEditor> selectedAreas = [];
@@ -456,6 +573,7 @@ public partial class SnapControl : UserControl
             null);
 
         MainOverlay.Children.Add(overlayEditor);
+        BringOverlayToFront(overlayEditor);
 
         GenerateSnapOverlays();
 
@@ -526,6 +644,8 @@ public partial class SnapControl : UserControl
         MainGrid.Children.Clear();
         MainFullOverlay.Children.Clear();
         MainOverlay.Children.Clear();
+        activeOverlay = null;
+        nextOverlayZIndex = 10;
 
         MainGrid.Children.Add(topBorder);
         MainGrid.Children.Add(bottomBorder);
@@ -586,6 +706,7 @@ public partial class SnapControl : UserControl
         }
 
         AdoptToScreen();
+        RefreshOverlayLayerBar();
     }
 
     private void AdoptToScreen()

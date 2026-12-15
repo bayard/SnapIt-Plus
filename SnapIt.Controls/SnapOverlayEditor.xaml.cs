@@ -1,7 +1,7 @@
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
-using SnapIt.Common;
+using System.Windows.Media;
 using SnapIt.Common.Entities;
 using SnapIt.Common.Extensions;
 using Point = System.Windows.Point;
@@ -11,12 +11,45 @@ namespace SnapIt.Controls;
 
 public partial class SnapOverlayEditor : UserControl
 {
-    private const double GAP = 12;
+    private const double GAP = 14;
+
+    private static readonly SolidColorBrush[] OverlayPalette =
+    [
+        CreateFrozenBrush(0x00, 0xB4, 0xD8), // Cyan
+        CreateFrozenBrush(0xFF, 0x9F, 0x1C), // Orange
+        CreateFrozenBrush(0x2E, 0xC4, 0xB6), // Emerald
+        CreateFrozenBrush(0xE0, 0x40, 0xFB), // Magenta
+        CreateFrozenBrush(0xFF, 0x59, 0x5E), // Coral
+        CreateFrozenBrush(0xFF, 0xD1, 0x66), // Gold
+        CreateFrozenBrush(0x4E, 0xA8, 0xDE), // Sky
+        CreateFrozenBrush(0x8A, 0xC9, 0x26), // Lime
+    ];
+
+    private static SolidColorBrush CreateFrozenBrush(byte r, byte g, byte b)
+    {
+        var brush = new SolidColorBrush(Color.FromRgb(r, g, b));
+        brush.Freeze();
+        return brush;
+    }
 
     private Point _lastPointInContiner;
     private ResizeHitType _mouseHitType = ResizeHitType.None;
     private FrameworkElement selectedElement = null;
     private FrameworkElement _lockedElement = null;
+    private SnapEngine? _dragSnapEngine;
+    private bool _isActiveOverlay;
+
+    public int OverlayIndex { get; private set; } = 1;
+
+    public Brush AccentBrush
+    {
+        get => (Brush)GetValue(AccentBrushProperty);
+        set => SetValue(AccentBrushProperty, value);
+    }
+
+    public static readonly DependencyProperty AccentBrushProperty = DependencyProperty.Register(
+        nameof(AccentBrush), typeof(Brush), typeof(SnapOverlayEditor),
+        new PropertyMetadata(OverlayPalette[0]));
 
     public SnapControl SnapControl { get; }
 
@@ -74,10 +107,8 @@ public partial class SnapOverlayEditor : UserControl
             snapOverlayEditor.Overlay.Opacity = snapOverlayEditor.Theme.Opacity;
             snapOverlayEditor.MiniOverlay.Background = snapOverlayEditor.Theme.OverlayBrush;
             snapOverlayEditor.FullOverlay.Background = snapOverlayEditor.Theme.OverlayBrush;
-            snapOverlayEditor.MiniOverlayBorder.BorderBrush = snapOverlayEditor.Theme.BorderBrush;
-            snapOverlayEditor.MiniOverlayBorder.BorderThickness = new Thickness(snapOverlayEditor.Theme.BorderThickness);
-            snapOverlayEditor.FullOverlayBorder.BorderBrush = snapOverlayEditor.Theme.BorderBrush;
-            snapOverlayEditor.FullOverlayBorder.BorderThickness = new Thickness(5);
+            snapOverlayEditor.MiniOverlayBorder.BorderThickness = new Thickness(Math.Max(3, snapOverlayEditor.Theme.BorderThickness));
+            snapOverlayEditor.FullOverlayBorder.BorderThickness = new Thickness(4);
         }
     }
 
@@ -134,6 +165,88 @@ public partial class SnapOverlayEditor : UserControl
         DesignPanel.Visibility = Visibility.Hidden;
         OutlineBorder.Visibility = Visibility.Hidden;
         PositionGrid.Visibility = Visibility.Hidden;
+
+        SetAccent(1);
+        SetActiveVisualState(false);
+    }
+
+    public void SetAccent(int index)
+    {
+        OverlayIndex = Math.Max(1, index);
+        AccentBrush = OverlayPalette[(OverlayIndex - 1) % OverlayPalette.Length];
+        FullBadgeText.Text = $"#{OverlayIndex}";
+        MiniBadgeText.Text = $"#{OverlayIndex}";
+    }
+
+    public void SetActiveVisualState(bool isActive)
+    {
+        _isActiveOverlay = isActive;
+        FullHandles.Opacity = isActive ? 1.0 : 0.45;
+        MiniHandles.Opacity = isActive ? 1.0 : 0.45;
+        FullOverlayBorder.BorderThickness = new Thickness(isActive ? 4 : 2.5);
+        MiniOverlayBorder.BorderThickness = new Thickness(isActive ? 4 : 2.5);
+
+        if (!isActive)
+        {
+            UnlockElement();
+        }
+    }
+
+    public void SetPreviewHighlight(bool isHighlighted)
+    {
+        if (_isActiveOverlay) return;
+        OutlineBorder.Visibility = isHighlighted ? Visibility.Visible : Visibility.Hidden;
+        FullHandles.Opacity = isHighlighted ? 0.9 : 0.45;
+        MiniHandles.Opacity = isHighlighted ? 0.9 : 0.45;
+    }
+
+    public void ActivateAndFocus()
+    {
+        SnapControl.BringOverlayToFront(this);
+        _lockedElement = ShowMiniOverlay ? MiniOverlay : this;
+        selectedElement = _lockedElement;
+        DesignPanel.Visibility = Visibility.Visible;
+        OutlineBorder.Visibility = Visibility.Visible;
+        ResetDesignPanelButtons();
+        ShowPositionGridForElement(_lockedElement);
+        Focus();
+    }
+
+    public bool ContainsPointInActiveArea(Point pointInSnapControl)
+    {
+        if (ShowMiniOverlay)
+        {
+            var left = Margin.Left + MiniOverlay.Margin.Left;
+            var top = Margin.Top + MiniOverlay.Margin.Top;
+            var width = MiniOverlay.Width;
+            var height = MiniOverlay.Height;
+            return pointInSnapControl.X >= left && pointInSnapControl.X <= left + width &&
+                   pointInSnapControl.Y >= top && pointInSnapControl.Y <= top + height;
+        }
+
+        return pointInSnapControl.X >= Margin.Left && pointInSnapControl.X <= Margin.Left + Width &&
+               pointInSnapControl.Y >= Margin.Top && pointInSnapControl.Y <= Margin.Top + Height;
+    }
+
+    private static bool TryParseHandleTag(object? tag, out ResizeHitType hitType)
+    {
+        if (tag is string s)
+        {
+            switch (s)
+            {
+                case "UL": hitType = ResizeHitType.UL; return true;
+                case "UR": hitType = ResizeHitType.UR; return true;
+                case "LL": hitType = ResizeHitType.LL; return true;
+                case "LR": hitType = ResizeHitType.LR; return true;
+                case "T": hitType = ResizeHitType.T; return true;
+                case "B": hitType = ResizeHitType.B; return true;
+                case "L": hitType = ResizeHitType.L; return true;
+                case "R": hitType = ResizeHitType.R; return true;
+            }
+        }
+
+        hitType = ResizeHitType.None;
+        return false;
     }
 
     private void MiniOverlay_SizeChanged(object sender, SizeChangedEventArgs e)
@@ -232,9 +345,20 @@ public partial class SnapOverlayEditor : UserControl
     {
         base.OnMouseDown(e);
 
-        var hitElement = InputHitTest(Mouse.GetPosition(this)) as FrameworkElement;
+        if ((Keyboard.Modifiers & ModifierKeys.Alt) != 0)
+        {
+            SnapControl.CycleOverlayAtPoint(Mouse.GetPosition(SnapControl), this);
+            e.Handled = true;
+            return;
+        }
 
-        if (hitElement != null && (hitElement.Name == "MiniOverlayBorder" || hitElement.Name == "FullOverlayBorder"))
+        SnapControl.BringOverlayToFront(this);
+
+        var hitElement = InputHitTest(Mouse.GetPosition(this)) as FrameworkElement;
+        ResizeHitType handleHitType = ResizeHitType.None;
+        bool isHandleHit = hitElement != null && TryParseHandleTag(hitElement.Tag, out handleHitType);
+
+        if (isHandleHit || (hitElement != null && (hitElement.Name == "MiniOverlayBorder" || hitElement.Name == "FullOverlayBorder")))
         {
             _lockedElement = ShowMiniOverlay ? MiniOverlay : this;
             selectedElement = _lockedElement;
@@ -251,13 +375,24 @@ public partial class SnapOverlayEditor : UserControl
             return;
         }
 
-        _mouseHitType = SetHitType(selectedElement, Mouse.GetPosition(selectedElement));
+        if (selectedElement == null)
+        {
+            return;
+        }
+
+        _mouseHitType = isHandleHit
+            ? handleHitType
+            : SetHitType(selectedElement, Mouse.GetPosition(selectedElement));
         SetMouseCursor();
 
         _lastPointInContiner = Mouse.GetPosition(SnapControl);
 
         if (_mouseHitType == ResizeHitType.None) { return; }
 
+        _dragSnapEngine = new SnapEngine();
+        _dragSnapEngine.BuildSnapLines(SnapControl, includeOverlays: true, excludeOverlay: this);
+
+        Focus();
         CaptureMouse();
 
         MiniOverlayBorder.Background = Theme.HighlightBrush;
@@ -267,6 +402,7 @@ public partial class SnapOverlayEditor : UserControl
     {
         base.OnMouseUp(e);
 
+        _dragSnapEngine = null;
         ReleaseMouseCapture();
 
         MiniOverlayBorder.Background = Theme.OverlayBrush;
@@ -332,11 +468,9 @@ public partial class SnapOverlayEditor : UserControl
         DesignPanel.Visibility = Visibility.Visible;
         OutlineBorder.Visibility = Visibility.Visible;
 
-        Keyboard.Focus(FullOverlay);
-
         if (!IsMouseCaptured)
         {
-            var element = InputHitTest(Mouse.GetPosition(this));
+            var element = InputHitTest(Mouse.GetPosition(this)) as FrameworkElement;
 
             if (element != null)
             {
@@ -354,13 +488,23 @@ public partial class SnapOverlayEditor : UserControl
                 }
             }
 
-            _mouseHitType = SetHitType(selectedElement, Mouse.GetPosition(selectedElement));
-            SetMouseCursor();
+            if (selectedElement != null)
+            {
+                _mouseHitType = element != null && TryParseHandleTag(element.Tag, out var handleHit)
+                    ? handleHit
+                    : SetHitType(selectedElement, Mouse.GetPosition(selectedElement));
+                SetMouseCursor();
+            }
 
             ResetDesignPanelButtons();
         }
         else
         {
+            if (selectedElement == null)
+            {
+                return;
+            }
+
             var mousePosition = Mouse.GetPosition(SnapControl);
             double offset_x = mousePosition.X - _lastPointInContiner.X;
             double offset_y = mousePosition.Y - _lastPointInContiner.Y;
@@ -430,7 +574,14 @@ public partial class SnapOverlayEditor : UserControl
                 var point = new Point(new_x, new_y);
                 var size = new Size(new_width, new_height);
 
-                Dev.Log($"{selectedElement.Name}, {selectedElement.GetType()}");
+                bool shiftSnap = (Keyboard.Modifiers & ModifierKeys.Shift) != 0;
+                double snapThreshold = shiftSnap ? SnapEngine.SHIFT_SNAP_THRESHOLD : SnapEngine.SNAP_THRESHOLD;
+
+                if (_dragSnapEngine == null)
+                {
+                    _dragSnapEngine = new SnapEngine();
+                    _dragSnapEngine.BuildSnapLines(SnapControl, includeOverlays: true, excludeOverlay: this);
+                }
 
                 if (selectedElement.Name == "MiniOverlay")
                 {
@@ -447,16 +598,15 @@ public partial class SnapOverlayEditor : UserControl
                     snapSize.Width = Math.Min(snapSize.Width, Margin.Left + ActualWidth - snapPoint.X);
                     snapSize.Height = Math.Min(snapSize.Height, Margin.Top + ActualHeight - snapPoint.Y);
 
-                    var engine = new SnapEngine();
-                    engine.BuildSnapLines(SnapControl, includeOverlays: true);
-
                     if (_mouseHitType == ResizeHitType.Body)
                     {
-                        (snapPoint.X, snapPoint.Y, snapSize.Width, snapSize.Height) = engine.SnapRectCenter(snapPoint.X, snapPoint.Y, snapSize.Width, snapSize.Height);
+                        (snapPoint.X, snapPoint.Y, snapSize.Width, snapSize.Height) = shiftSnap
+                            ? _dragSnapEngine.SnapMoveEdges(snapPoint.X, snapPoint.Y, snapSize.Width, snapSize.Height, snapThreshold)
+                            : _dragSnapEngine.SnapRectCenter(snapPoint.X, snapPoint.Y, snapSize.Width, snapSize.Height, snapThreshold);
                     }
                     else
                     {
-                        (snapPoint.X, snapPoint.Y, snapSize.Width, snapSize.Height) = engine.SnapRect(snapPoint.X, snapPoint.Y, snapSize.Width, snapSize.Height);
+                        (snapPoint.X, snapPoint.Y, snapSize.Width, snapSize.Height) = _dragSnapEngine.SnapRect(snapPoint.X, snapPoint.Y, snapSize.Width, snapSize.Height, snapThreshold);
 
                         if (_mouseHitType is ResizeHitType.L or ResizeHitType.UL or ResizeHitType.LL)
                             snapSize.Width = (Margin.Left + miniBaseLeft) + miniBaseWidth - snapPoint.X;
@@ -486,16 +636,15 @@ public partial class SnapOverlayEditor : UserControl
 
                     ClampToParent(ref point, ref size, SnapControl.MainOverlay.ActualWidth, SnapControl.MainOverlay.ActualHeight);
 
-                    var engine = new SnapEngine();
-                    engine.BuildSnapLines(SnapControl, includeOverlays: false);
-
                     if (_mouseHitType == ResizeHitType.Body)
                     {
-                        (point.X, point.Y, size.Width, size.Height) = engine.SnapRectCenter(point.X, point.Y, size.Width, size.Height);
+                        (point.X, point.Y, size.Width, size.Height) = shiftSnap
+                            ? _dragSnapEngine.SnapMoveEdges(point.X, point.Y, size.Width, size.Height, snapThreshold)
+                            : _dragSnapEngine.SnapRectCenter(point.X, point.Y, size.Width, size.Height, snapThreshold);
                     }
                     else
                     {
-                        (point.X, point.Y, size.Width, size.Height) = engine.SnapRect(point.X, point.Y, size.Width, size.Height);
+                        (point.X, point.Y, size.Width, size.Height) = _dragSnapEngine.SnapRect(point.X, point.Y, size.Width, size.Height, snapThreshold);
 
                         if (_mouseHitType is ResizeHitType.L or ResizeHitType.UL or ResizeHitType.LL)
                             size.Width = baseLeft + baseWidth - point.X;
@@ -513,7 +662,7 @@ public partial class SnapOverlayEditor : UserControl
 
                 ResetDesignPanelButtons();
 
-                _lastPointInContiner = Mouse.GetPosition(SnapControl);
+                _lastPointInContiner = mousePosition;
             }
         }
     }

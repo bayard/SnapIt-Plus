@@ -17,6 +17,35 @@
         <Grid x:Name="MainOverlay" />
 
         <Border
+            x:Name="OverlayLayerBar"
+            Margin="0,26,0,0"
+            Padding="10,6"
+            HorizontalAlignment="Center"
+            VerticalAlignment="Top"
+            Panel.ZIndex="998"
+            Background="#DD1F1F1F"
+            BorderBrush="#66FFFFFF"
+            BorderThickness="1"
+            CornerRadius="6"
+            Visibility="Collapsed">
+            <StackPanel Orientation="Horizontal">
+                <TextBlock
+                    Margin="0,0,8,0"
+                    VerticalAlignment="Center"
+                    FontSize="12"
+                    Foreground="#CCFFFFFF"
+                    Text="Overlays:" />
+                <StackPanel x:Name="OverlayLayerPills" Orientation="Horizontal" />
+                <TextBlock
+                    Margin="10,0,0,0"
+                    VerticalAlignment="Center"
+                    FontSize="11"
+                    Foreground="#99FFFFFF"
+                    Text="Shift: Edge Snap · Alt+Click / Tab: Switch" />
+            </StackPanel>
+        </Border>
+
+        <Border
             x:Name="SelectionBar"
             Margin="0,0,0,16"
             Padding="16,10"
